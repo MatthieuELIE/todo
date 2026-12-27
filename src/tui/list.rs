@@ -12,15 +12,7 @@ impl App {
             _ => None,
         };
 
-        let writes = match key.code {
-            KeyCode::Char('x') => pending != Some(Prefix::G),
-            KeyCode::Char('o' | 'p' | 'u') | KeyCode::Enter => true,
-            KeyCode::Char('d') => pending == Some(Prefix::D),
-            KeyCode::Char('r') => key.modifiers == KeyModifiers::CONTROL,
-            _ => false,
-        };
-
-        if self.in_history && writes {
+        if self.in_history && writes(key, pending) {
             self.notify(Notice::HistoryReadOnly);
             return false;
         }
@@ -46,21 +38,16 @@ impl App {
             KeyCode::Char('x') => return self.complete_selected(selected),
             KeyCode::Char('d') if pending == Some(Prefix::D) => return self.delete_selected(selected),
             KeyCode::Char('d') => self.pending = Some(Prefix::D),
-            KeyCode::Char('y') if pending == Some(Prefix::Y) => match self.selected_task() {
-                Some(todo) => self.copy = Some(Clip::Task(crate::todo::clean(&todo.to_line()))),
-                None => self.notify(Notice::NoTaskUnderCursor),
-            },
+            KeyCode::Char('y') if pending == Some(Prefix::Y) => self.copy_selected(),
             KeyCode::Char('y') => self.pending = Some(Prefix::Y),
             KeyCode::Char('o') => self.focus = Focus::Popup(Popup::new(Editor::default(), Target::Add)),
             KeyCode::Char('/') => {
-                self.search.clear();
+                self.reset_search();
                 self.focus = Focus::Search;
-                self.cursor = 0;
             }
             KeyCode::Esc => {
-                self.search.clear();
+                self.reset_search();
                 self.filter = None;
-                self.cursor = 0;
             }
             KeyCode::Enter => self.edit_selected(selected),
             KeyCode::Tab => self.focus = Focus::Panel,
@@ -130,6 +117,22 @@ impl App {
         self.focus = Focus::Popup(Popup::new(editor, target));
     }
 
+    /// Copies the line of the task under the cursor, or says there is none.
+    fn copy_selected(&mut self) {
+        let Some(todo) = self.selected_task() else {
+            self.notify(Notice::NoTaskUnderCursor);
+            return;
+        };
+
+        self.copy = Some(Clip::Task(crate::todo::clean(&todo.to_line())));
+    }
+
+    /// Empties the search and puts the cursor back on the first row.
+    fn reset_search(&mut self) {
+        self.search.clear();
+        self.cursor = 0;
+    }
+
     /// Switches between the list and the history, dropping the filters the history does not have.
     fn toggle_history(&mut self) {
         self.in_history = !self.in_history;
@@ -184,6 +187,17 @@ impl App {
         self.notify(Notice::PrioritySet { priority, hidden });
 
         true
+    }
+}
+
+/// Whether `key`, typed after `pending`, is a write the history refuses.
+fn writes(key: KeyEvent, pending: Option<Prefix>) -> bool {
+    match key.code {
+        KeyCode::Char('x') => pending != Some(Prefix::G),
+        KeyCode::Char('o' | 'p' | 'u') | KeyCode::Enter => true,
+        KeyCode::Char('d') => pending == Some(Prefix::D),
+        KeyCode::Char('r') => key.modifiers == KeyModifiers::CONTROL,
+        _ => false,
     }
 }
 
