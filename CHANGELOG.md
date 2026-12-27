@@ -5,8 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `todo do` takes a term in place of the task number, as `todo edit` does: `todo do ticket:demo/02` completes the one pending task the term matches; no match or several write nothing and fail with their count. See [Commands](docs/commands.md#completing).
+
 ### Changed
 
+- `todo do +2` now searches for the term `+2` instead of completing task 2: only an argument made of digits is a number. See [Commands](docs/commands.md#completing).
 - Below 70 columns the filter panel that `Tab` shows in place of the list takes the full width instead of 22 columns: its counts stand at the right edge, and a name too long for it ends with `…`. See [Interactive list](docs/interactive-list.md#filter-panel).
 
 ### Fixed

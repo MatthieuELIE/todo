@@ -30,6 +30,7 @@ todo add "(A) Call the bank"  # add a task with a priority
 todo list                     # pending tasks
 todo list +finance            # tasks with +finance
 todo do 2                     # complete task 2
+todo do bank                  # complete the one pending task holding bank
 todo                          # open the full-screen list; ? shows the keys
 ```
 

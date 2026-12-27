@@ -12,10 +12,10 @@ use crate::theme::Theme;
 use crate::today;
 use crate::todo::Todo;
 
-/// The number of the one pending task `term` matches, as `list` matches it, or the message saying how many match.
-fn pending_match(todos: &[Todo], term: &str) -> Result<usize, String> {
+/// The number of the one pending task `term` matches, as `list` matches it, or the message saying how many match; `command` is the one refusing a term to exclude.
+fn pending_match(todos: &[Todo], term: &str, command: &str) -> Result<usize, String> {
     if term.starts_with('-') {
-        return Err(format!("edit takes a term to match, not one to exclude: {term}"));
+        return Err(format!("{command} takes a term to match, not one to exclude: {term}"));
     }
 
     let numbers: Vec<usize> = filter::list(todos, &[term.to_owned()])
@@ -103,6 +103,18 @@ fn pending_numbered(todos: &[Todo], number: usize, done_state: &str) -> Result<(
     Ok(())
 }
 
+/// The number of the pending task `task` names for `command`; a done one given by its number fails as "task {number} is {done_state}".
+fn pending_number(todos: &[Todo], task: Task, command: &str, done_state: &str) -> Result<usize, Stop> {
+    match task {
+        Task::Number(number) => {
+            pending_numbered(todos, number, done_state)?;
+
+            Ok(number)
+        }
+        Task::Term(term) => pending_match(todos, &term, command).map_err(Stop::fail),
+    }
+}
+
 fn add(mut todos: Vec<Todo>, text: &str) -> Step {
     let todo = Todo::new_from_input(text, today()).map_err(Stop::fail)?;
     todos.push(todo);
@@ -121,8 +133,8 @@ fn remove(mut todos: Vec<Todo>, number: usize) -> Step {
     })
 }
 
-fn do_task(mut todos: Vec<Todo>, number: usize) -> Step {
-    pending_numbered(&todos, number, "already done")?;
+fn do_task(mut todos: Vec<Todo>, task: Task) -> Step {
+    let number = pending_number(&todos, task, "do", "already done")?;
 
     let mut todo = todos.remove(number - 1);
     let confirmed = Some(("done", todo.clone()));
@@ -137,14 +149,7 @@ fn do_task(mut todos: Vec<Todo>, number: usize) -> Step {
 }
 
 fn edit(mut todos: Vec<Todo>, task: Task, text: &str) -> Step {
-    let number = match task {
-        Task::Number(number) => {
-            pending_numbered(&todos, number, "done")?;
-
-            number
-        }
-        Task::Term(term) => pending_match(&todos, &term).map_err(Stop::fail)?,
-    };
+    let number = pending_number(&todos, task, "edit", "done")?;
 
     let mut todo = Todo::from_input(text).map_err(Stop::fail)?;
     if todo.done {
@@ -292,7 +297,7 @@ pub fn run(command: Commands, path: PathBuf, theme: Theme) -> ExitCode {
         Commands::List { flags, since, terms } => return list::list(&todos, flags.listing(), since, &terms, &theme),
         Commands::Add { text } => add(todos, &text),
         Commands::Remove { number } => remove(todos, number),
-        Commands::Do { number } => do_task(todos, number),
+        Commands::Do { task } => do_task(todos, task),
         Commands::Edit { task, text } => edit(todos, task, &text),
         Commands::Reopen { number } => repository::read(&done_path)
             .map_err(|e| Stop::fail(format!("could not read {}: {e}", done_path.display())))

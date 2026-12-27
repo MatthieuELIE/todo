@@ -7,7 +7,7 @@ fn commands_answer_to_their_short_and_former_names() {
     assert!(matches!(command(&["todo", "ls"]), Commands::List { .. }));
     assert!(matches!(command(&["todo", "a", "Lorem"]), Commands::Add { .. }));
     assert!(matches!(command(&["todo", "rm", "1"]), Commands::Remove { number: 1 }));
-    assert!(matches!(command(&["todo", "done", "1"]), Commands::Do { number: 1 }));
+    assert!(matches!(command(&["todo", "done", "1"]), Commands::Do { task: Task::Number(1) }));
 }
 
 #[test]
