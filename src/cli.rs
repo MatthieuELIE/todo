@@ -47,11 +47,12 @@ pub enum Commands {
         number: usize,
     },
 
-    /// Complete a task by its number: it moves to the end of done.txt
+    /// Complete a pending task, by its number or a term only it matches: it moves to the end of done.txt
     #[command(alias = "done")]
     Do {
-        /// Task number to complete
-        number: usize,
+        /// Task number to complete, or a case-insensitive term matching a single pending task
+        #[arg(value_parser = task)]
+        task: Task,
     },
 
     /// Replace a pending task, by its number or a term only it matches, with a todo.txt line, keeping its creation date unless the line carries one

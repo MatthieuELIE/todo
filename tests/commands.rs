@@ -256,6 +256,49 @@ fn edit_by_a_term_matching_no_pending_task_or_several_writes_nothing() {
 }
 
 #[test]
+fn do_by_a_term_completes_the_one_pending_task_it_matches_and_prints_it() {
+    let dir = folder("do-term");
+    let (file, done) = (dir.join("todo.txt"), dir.join("done.txt"));
+    std::fs::write(&file, "Call the bank ticket:demo/01\n(B) Pay rent ticket:demo/02\n").unwrap();
+
+    let output = todo(&file, &["do", "TICKET:demo/02"]);
+
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "done: (B) Pay rent ticket:demo/02\n");
+    assert_eq!(text, "Call the bank ticket:demo/01\n");
+    assert!(std::fs::read_to_string(&done).unwrap().ends_with(" Pay rent ticket:demo/02\n"));
+}
+
+#[test]
+fn do_by_a_term_matching_no_pending_task_or_several_or_starting_with_a_dash_writes_nothing() {
+    let dir = folder("do-term-refused");
+    let (file, done) = (dir.join("todo.txt"), dir.join("done.txt"));
+    let before = "Call the bank ticket:demo/01\nPay rent ticket:demo/02\nx 2026-09-03 Water plants ticket:demo/03\n";
+    std::fs::write(&file, before).unwrap();
+
+    let refused = [
+        (todo(&file, &["do", "ticket:demo/09"]), "no pending task matches ticket:demo/09\n"),
+        (todo(&file, &["do", "ticket:demo/0"]), "2 pending tasks match ticket:demo/0\n"),
+        (todo(&file, &["do", "ticket:demo/03"]), "no pending task matches ticket:demo/03\n"),
+        (
+            todo(&file, &["do", "--", "-ticket:demo/02"]),
+            "do takes a term to match, not one to exclude: -ticket:demo/02\n",
+        ),
+    ];
+
+    let text = std::fs::read_to_string(&file).unwrap();
+
+    for (output, error) in refused {
+        assert!(!output.status.success());
+        assert_eq!(String::from_utf8_lossy(&output.stderr), error);
+    }
+
+    assert_eq!(text, before);
+    assert!(!done.exists());
+}
+
+#[test]
 fn do_remove_and_edit_act_on_a_sleeping_task() {
     let dir = folder("sleeping-commands");
     let file = dir.join("todo.txt");
