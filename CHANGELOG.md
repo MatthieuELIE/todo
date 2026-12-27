@@ -3,7 +3,7 @@
 Notable changes to `todo`, most recent first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-27
 
 ### Added
 
@@ -293,6 +293,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 First tagged version: the command line (`add`, `list`, `do`, `remove`) and the interactive list with its filter panel, search, priority groups, undo and popup.
 
+[0.11.0]: https://github.com/MatthieuELIE/todo/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/MatthieuELIE/todo/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/MatthieuELIE/todo/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/MatthieuELIE/todo/compare/v0.9.1...v0.9.2
