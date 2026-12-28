@@ -23,13 +23,27 @@ pub(super) fn fitting(text: &str, room: usize) -> String {
         .collect()
 }
 
+/// `text` followed by the spaces that fill `room` columns.
+pub(super) fn padded(text: &str, room: usize) -> String {
+    let blank = room.saturating_sub(drawn_width(text));
+
+    format!("{text}{}", " ".repeat(blank))
+}
+
+/// One span per grapheme of `text`.
+pub(super) fn grapheme_spans(text: &str, style: Style) -> Vec<Span<'static>> {
+    // A `Line` places the next span by the width of the whole string, which counts a lam-alef pair
+    // as one column where ratatui draws two.
+    graphemes(text).into_iter().map(|grapheme| Span::styled(grapheme, style)).collect()
+}
+
 /// Columns ratatui draws `text` over, grapheme by grapheme.
 pub(super) fn drawn_width(text: &str) -> usize {
     graphemes(text).iter().map(|grapheme| symbol_width(grapheme)).sum()
 }
 
 /// The graphemes of `text` as ratatui draws them.
-pub(super) fn graphemes(text: &str) -> Vec<String> {
+fn graphemes(text: &str) -> Vec<String> {
     Span::raw(text)
         .styled_graphemes(Style::new())
         .map(|grapheme| grapheme.symbol.to_string())

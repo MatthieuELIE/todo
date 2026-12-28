@@ -297,6 +297,62 @@ fn the_completions_show_five_names_at_most_and_start_under_a_tag_with_an_accent(
 }
 
 #[test]
+fn a_completion_of_wide_characters_is_whole_with_its_count_in_the_column_of_the_others() {
+    let mut app = app_of(&["Pay +bank", "Call +漢漢漢漢漢漢"]);
+    add_popup(&mut app, "Buy +", 0);
+
+    let rows = rows(&render_in(&app, 60, 12));
+
+    let y = rows.iter().position(|row| row.contains("┃+bank")).expect("drop-down row");
+    let x = column(&rows[y], "┃+bank");
+    assert_eq!(cells(&rows[y], x, 19), format!("┃+bank{}   1┃", " ".repeat(8)));
+    assert_eq!(cells(&rows[y + 1], x, 19), format!("┃+{}   1┃", "漢 ".repeat(6)));
+}
+
+#[test]
+fn a_completion_of_lam_alef_pairs_loses_no_character_under_its_count() {
+    let name = "+".to_string() + &"لا".repeat(5);
+    let mut app = app_of(&["Pay +bank", &format!("Call {name}")]);
+    add_popup(&mut app, "Buy +", 0);
+
+    let rows = rows(&render_in(&app, 60, 12));
+
+    let y = rows.iter().position(|row| row.contains("┃+bank")).expect("drop-down row");
+    let x = column(&rows[y], "┃+bank");
+    assert_eq!(cells(&rows[y], x, 17), format!("┃+bank{}   1┃", " ".repeat(6)));
+    assert_eq!(cells(&rows[y + 1], x, 17), format!("┃{name}   1┃"));
+}
+
+#[test]
+fn the_completions_start_under_a_tag_of_wide_characters() {
+    let mut app = app_of(&["Pay +漢漢漢"]);
+    add_popup(&mut app, "Buy +漢漢", 0);
+
+    let rows = rows(&render_in(&app, 60, 12));
+
+    let y = rows.iter().position(|row| row.contains("Buy +漢")).expect("popup line");
+    assert_eq!(column(&rows[y + 1], "┏"), column(&rows[y], "+漢") - 1);
+}
+
+#[test]
+fn the_completions_start_under_a_tag_of_an_emoji_the_popup_draws_in_several_parts() {
+    for emoji in ["👩‍🚀", "👍🏽", "❤️"] {
+        let mut app = app_of(&[&format!("Pay +{emoji}s")]);
+        add_popup(&mut app, &format!("Buy +{emoji}"), 0);
+
+        let buffer = render_in(&app, 60, 12);
+
+        let corner = buffer
+            .area
+            .positions()
+            .filter(|&cell| buffer[cell].symbol() == "┏")
+            .last()
+            .expect("drop-down corner");
+        assert_eq!(buffer[(corner.x + 1, corner.y - 1)].symbol(), "+", "{emoji}: {:?}", rows(&buffer));
+    }
+}
+
+#[test]
 fn the_popup_of_an_add_under_due_names_the_entry() {
     use ratatui::crossterm::event::{KeyCode, KeyEvent};
     let mut app = app_of(&["Pay rent due:2026-09-26"]);
@@ -398,6 +454,10 @@ fn a_backwards_selection_puts_the_cursor_on_its_start() {
 
 fn cells(row: &str, x: usize, width: usize) -> String {
     row.chars().skip(x).take(width).collect()
+}
+
+fn column(row: &str, word: &str) -> usize {
+    row.split(word).next().expect("row").chars().count()
 }
 
 #[test]

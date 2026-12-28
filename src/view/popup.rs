@@ -7,6 +7,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, List, ListState, Padding, Paragraph, Wrap};
 use time::Date;
 
+use super::cut::{drawn_width, grapheme_spans, padded};
 use super::style::{floating, highlight, priority, tag_style, words};
 use crate::editor::Editor;
 use crate::theme::Theme;
@@ -91,8 +92,13 @@ fn draw_tag_completions(frame: &mut Frame, app: &App, popup: &Popup, cursor: Opt
     };
 
     let (names, selected) = app.completions();
-    let start = Position::new(cursor.x.saturating_sub(tag.chars().count() as u16), cursor.y);
+    let start = Position::new(cursor.x.saturating_sub(typed_width(tag) as u16), cursor.y);
     draw_completions(frame, &app.theme, &names, selected, start, bounds);
+}
+
+/// Columns `text` takes in the popup's field, which draws each character on its own, the parts of an emoji included.
+fn typed_width(text: &str) -> usize {
+    text.chars().map(|c| drawn_width(&c.to_string())).sum()
 }
 
 /// Draws the date picker under the date key being typed at `cursor`.
@@ -144,19 +150,23 @@ fn draw_completions(frame: &mut Frame, theme: &Theme, names: &[(String, usize)],
         return;
     }
 
-    let width = names.iter().map(|(name, _)| name.chars().count()).max().unwrap_or_default();
-    let rows = names.iter().map(|(name, count)| {
-        Line::from_iter([
-            Span::styled(format!("{name:<width$}"), tag_style(theme, name)),
-            format!(" {count:>3}").fg(theme.tertiary),
-        ])
-    });
+    let width = names.iter().map(|(name, _)| drawn_width(name)).max().unwrap_or_default();
+    let rows = names.iter().map(|(name, count)| completion_row(theme, name, *count, width));
     let area = drop_down(tag, width as u16 + 6, names.len().min(5) as u16 + 2, bounds);
     let list = List::new(rows)
         .highlight_style(highlight(theme, true).bold())
         .block(floating(theme, true));
+
     frame.render_widget(Clear, area);
     frame.render_stateful_widget(list, area, &mut ListState::default().with_selected(Some(selected)));
+}
+
+/// One row of the drop-down: the name over `width` columns, then its count.
+fn completion_row(theme: &Theme, name: &str, count: usize, width: usize) -> Line<'static> {
+    let mut spans = grapheme_spans(&padded(name, width), tag_style(theme, name));
+    spans.push(format!(" {count:>3}").fg(theme.tertiary));
+
+    Line::from(spans)
 }
 
 /// Area of `width` × `height` dropping down under the word at `word`, or above it without room, within `bounds`.
