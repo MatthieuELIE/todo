@@ -14,7 +14,6 @@ exclude_re = [
     'src/terminal\.rs:\d+:\d+: replace restore_modes_on_panic with \(\)',
     # CONTROL and ALT are disjoint flags: `^` gives the same set as `|`.
     'src/tui/help\.rs:\d+:\d+: replace \| with \^ in App::help_key',
-    'src/tui/popup\.rs:\d+:\d+: replace \| with \^ in App::popup_key', # 2 mutants
     # The help has 44 lines in two columns and 77 in one, always above HELP_MAX_HEIGHT - 4, so the height is always capped and there is always something to scroll.
     'src/view/help\.rs:116:25: replace \+ with [-*] in draw_help',
     'src/view/help\.rs:(\d+:\d+: replace > with >= in hint|\d+:\d+: replace > with >= in draw_help)',
