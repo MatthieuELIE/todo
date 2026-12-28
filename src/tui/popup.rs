@@ -34,6 +34,47 @@ impl Popup {
             picker: None,
         }
     }
+
+    /// Whether `key` opens the help instead of being typed: `?` in the date picker, or outside insert mode with no command pending.
+    fn opens_help(&self, key: KeyEvent) -> bool {
+        key.code == KeyCode::Char('?')
+            && !modified(&key)
+            && (self.picker.is_some() || (self.editor.mode != Mode::Insert && self.editor.pending().is_empty()))
+    }
+
+    /// The date picked after `key`, from `date`: `Enter` writes it in the text and `Esc` drops it, both closing the picker.
+    fn picker_key(&mut self, date: Date, key: KeyEvent) -> Option<Date> {
+        match key.code {
+            _ if modified(&key) => Some(date),
+            KeyCode::Enter => {
+                self.editor.complete_date(date);
+                None
+            }
+            KeyCode::Esc => None,
+            code => Some(shift(date, code)),
+        }
+    }
+
+    /// Applies `key` to the completions `names`, the one at `selected` picked; tells whether it was theirs.
+    fn completion_key(&mut self, key: KeyEvent, names: &[(String, usize)], selected: usize) -> bool {
+        if names.is_empty() {
+            return false;
+        }
+
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+
+        match (key.code, ctrl) {
+            (KeyCode::Down, _) | (KeyCode::Char('n'), true) => self.selected = (selected + 1).min(names.len() - 1),
+            (KeyCode::Up, _) | (KeyCode::Char('p'), true) => self.selected = selected.saturating_sub(1),
+            (KeyCode::Tab, _) => {
+                self.editor.complete(&names[selected].0);
+                self.selected = 0;
+            }
+            _ => return false,
+        }
+
+        true
+    }
 }
 
 impl App {
@@ -43,46 +84,19 @@ impl App {
         let Focus::Popup(popup) = &mut self.focus else {
             unreachable!("the popup is open");
         };
-        let opens_help = key.code == KeyCode::Char('?')
-            && !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-            && (popup.picker.is_some() || (popup.editor.mode != Mode::Insert && popup.editor.pending().is_empty()));
 
-        if opens_help {
+        if popup.opens_help(key) {
             self.open_help();
             return false;
         }
 
         if let Some(date) = popup.picker {
-            popup.picker = match key.code {
-                _ if key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => Some(date),
-                KeyCode::Enter => {
-                    popup.editor.complete_date(date);
-                    None
-                }
-                KeyCode::Esc => None,
-                code => Some(shift(date, code)),
-            };
+            popup.picker = popup.picker_key(date, key);
             return false;
         }
 
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-
-        match (key.code, ctrl) {
-            _ if names.is_empty() => {}
-            (KeyCode::Down, _) | (KeyCode::Char('n'), true) => {
-                popup.selected = (selected + 1).min(names.len() - 1);
-                return false;
-            }
-            (KeyCode::Up, _) | (KeyCode::Char('p'), true) => {
-                popup.selected = selected.saturating_sub(1);
-                return false;
-            }
-            (KeyCode::Tab, _) => {
-                popup.editor.complete(&names[selected].0);
-                popup.selected = 0;
-                return false;
-            }
-            _ => {}
+        if popup.completion_key(key, &names, selected) {
+            return false;
         }
 
         popup.selected = 0;
@@ -92,6 +106,11 @@ impl App {
             popup.picker = Some(self.today);
         }
 
+        self.apply_outcome(outcome)
+    }
+
+    /// Carries out what a key did to the popup's text; tells whether to write.
+    fn apply_outcome(&mut self, outcome: Outcome) -> bool {
         match outcome {
             Outcome::Continue => false,
             Outcome::Notice(notice) => {
