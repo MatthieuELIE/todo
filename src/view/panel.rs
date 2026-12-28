@@ -4,7 +4,7 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{List, ListState};
 
-use super::cut::{cut, drawn_width, fitting, graphemes};
+use super::cut::{cut, fitting, grapheme_spans, padded};
 use super::style::{arrow, card, highlight, icon, tag_style};
 use crate::theme::Theme;
 use crate::tui::{App, DUE_NOW, Focus, SLEEPING, WAITING};
@@ -99,7 +99,7 @@ fn entry(app: &App, term: &str, count: usize, active: bool, width: u16) -> Line<
 fn name_column(name: &str, width: u16, style: Style) -> Vec<Span<'static>> {
     let room = usize::from(width.saturating_sub(ENTRY_CHROME_WIDTH));
 
-    grapheme_spans(&padded(shown_name(name, width, room), room), style)
+    grapheme_spans(&padded(&shown_name(name, width, room), room), style)
 }
 
 /// The part of `name` shown in `room` columns; only a card wider than `PANEL_WIDTH` marks a cut.
@@ -109,20 +109,6 @@ fn shown_name(name: &str, width: u16, room: usize) -> String {
     }
 
     cut(name, room)
-}
-
-/// One span per grapheme of `text`.
-fn grapheme_spans(text: &str, style: Style) -> Vec<Span<'static>> {
-    // A `Line` places the next span by the width of the whole string, which counts a lam-alef pair
-    // as one column where ratatui draws two.
-    graphemes(text).into_iter().map(|grapheme| Span::styled(grapheme, style)).collect()
-}
-
-/// `name` followed by the spaces that fill `room` columns.
-fn padded(name: String, room: usize) -> String {
-    let blank = room.saturating_sub(drawn_width(&name));
-
-    format!("{name}{}", " ".repeat(blank))
 }
 
 /// The arrow of the active row, two spaces for the others.
