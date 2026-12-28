@@ -3,6 +3,12 @@
 Notable changes to `todo`, most recent first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- Beside the list, the filter panel measures a name in columns: a `+project` or `@context` in wide characters, such as Chinese or emoji, or in Arabic lam-alef pairs, keeps its count whole and in place. See [Interactive list](docs/interactive-list.md#filter-panel).
+
 ## [0.11.0] - 2026-12-27
 
 ### Added

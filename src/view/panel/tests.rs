@@ -87,6 +87,36 @@ fn the_panel_cuts_a_long_name_at_its_column() {
 }
 
 #[test]
+fn beside_the_list_a_long_name_of_wide_characters_is_cut_at_its_column_without_an_ellipsis() {
+    let name = "+".to_string() + &"漢".repeat(20);
+
+    let rows = panel_rows(&render_in(&app_of(&[&format!("Pay {name}")]), 70, 10));
+
+    assert_eq!(rows[1], "→ All tasks       1");
+    assert_eq!(rows[4], format!("  +{}   1", "漢 ".repeat(6)));
+}
+
+#[test]
+fn beside_the_list_a_short_name_of_wide_characters_has_its_count_in_the_column_of_the_others() {
+    let rows = panel_rows(&render_in(&app_of(&["Pay +漢漢 @🎉🎉"]), 70, 10));
+
+    assert_eq!(rows[1], "→ All tasks       1");
+    assert_eq!(rows[4], format!("  +漢 漢 {}   1", " ".repeat(8)));
+    assert_eq!(rows[7], format!("  @🎉 🎉 {}   1", " ".repeat(8)));
+}
+
+#[test]
+fn beside_the_list_a_name_of_lam_alef_pairs_loses_no_character_under_its_count() {
+    let long = "+".to_string() + &"لا".repeat(20);
+    let short = "@".to_string() + &"لا".repeat(5);
+
+    let rows = panel_rows(&render_in(&app_of(&[&format!("Pay {long} {short}")]), 70, 10));
+
+    assert_eq!(rows[4], format!("  +{}   1", "لا".repeat(6)));
+    assert_eq!(rows[7], format!("  {short}{}   1", " ".repeat(2)));
+}
+
+#[test]
 fn with_icons_the_section_headers_icons_stand_in_the_column_of_the_entries_icons() {
     let mut app = app_with_every_entry();
     app.icons = true;
