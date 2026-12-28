@@ -7,17 +7,20 @@ pub(super) fn cut(text: &str, room: usize) -> String {
         return text.to_string();
     }
 
-    let kept: String = graphemes(text)
+    format!("{}…", fitting(text, room.saturating_sub(1)))
+}
+
+/// The start of `text` that fits in `room` columns, cut between graphemes.
+pub(super) fn fitting(text: &str, room: usize) -> String {
+    graphemes(text)
         .into_iter()
         .scan(0, |used, grapheme| {
             *used += symbol_width(&grapheme);
             Some((*used, grapheme))
         })
-        .take_while(|(used, _)| *used < room)
+        .take_while(|(used, _)| *used <= room)
         .map(|(_, grapheme)| grapheme)
-        .collect();
-
-    format!("{kept}…")
+        .collect()
 }
 
 /// Columns ratatui draws `text` over, grapheme by grapheme.
